@@ -1,0 +1,649 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ExploitVector</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background: #101010;
+      color: #fff;
+      margin: 0;
+      min-height: 100vh;
+    }
+    .hidden { display: none !important; }
+    .center-col { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; }
+    .menu-btn {
+      position: absolute; top: 20px; left: 22px;
+      background: #222; color: #fff; border: none; border-radius: 12px;
+      font-size: 23px; padding: 12px; cursor: pointer;
+      z-index: 1002; box-shadow: 0 2px 12px #0002;
+    }
+    .menu-btn:hover { background: #444; }
+    /* Password Overlay */
+    #passwordScreen {
+      position: fixed; z-index: 2000; top:0; left:0; width:100vw; height:100vh;
+      background: #101010;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    #passwordScreen h1 { font-size: 2.4em; margin-bottom: 38px; letter-spacing: 4px; font-weight: 900; }
+    #passwordInput {
+      font-size: 1.2em; border:none; border-radius:12px; padding:14px 22px;
+      font-family: inherit; background: #222; color:#fff; margin-bottom:14px;
+      outline: none; width: 320px;
+    }
+    .password-submit-btn {
+      font-size: 1.2em; background: #2e2e2e; color: #fff;
+      border: none; border-radius: 12px; padding: 12px 20px;
+      cursor: pointer;
+      font-weight: bold; letter-spacing: 2px;
+    }
+    .password-submit-btn:hover { background: #444; }
+    .password-error { color:#ff8888; margin-bottom:20px; font-size:16px; }
+    /* Main menu */
+    #mainMenu {
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      min-height: 100vh;
+      background: #101010;
+    }
+    #mainMenu h2 {
+      font-size:2em; letter-spacing:3px; margin-bottom:40px; font-weight:900;
+    }
+    .mainMenuBtn {
+      background: #222; color: #fff; font-size: 1.3em;
+      border: none; border-radius: 11px; padding: 26px 78px;
+      margin: 17px 0;
+      cursor: pointer; box-shadow: 0 2px 12px #222a;
+      font-family: inherit; font-weight: bold;
+      transition: background 0.2s;
+    }
+    .mainMenuBtn:hover { background:#444; }
+    /* Chat SPA reuses existing styles */
+    .app-screen { min-height: 100vh; }
+    .main-wrapper { display:flex; min-height:100vh;}
+    .sidebar { width:270px;background:#161616; border-right:2px solid #232323;
+      display:flex;flex-direction:column;padding:28px 0 0 0;z-index:2;min-height:100vh;}
+    .sidebar h2 { color:#fff;font-size:22px;font-weight:700;text-align:center;margin-bottom:20px;letter-spacing:2px;text-shadow:0 2px 6px #000a;}
+    .sidebar .sidebar-actions{display:flex;flex-direction:column;gap:12px;padding:0 22px 13px 22px;}
+    .sidebar .sidebar-actions button{background:#2f2f2f;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:700;padding:11px 0;cursor:pointer;margin-bottom:6px;transition:background 0.15s,color 0.15s;}
+    .sidebar .sidebar-actions button:hover{background:#444;color:#fff;}
+    .conversations-list{flex:1;overflow-y:auto;padding:8px 16px;}
+    .conversation-item{padding:15px 12px;margin-bottom:9px;border-radius:10px;background:#232323;color:#fff;font-size:15px;cursor:pointer;transition:background 0.18s,color 0.18s;box-shadow:0 1px 8px #0002;border:1px solid transparent;}
+    .conversation-item:hover, .conversation-item.active{background:#424242;color:#fff;border-color:#565656;font-weight:700;}
+    .new-conversation-btn{margin:18px;padding:13px 0;background:#232323;color:#fff;font-weight:bold;border-radius:8px;border:none;font-size:18px;cursor:pointer;box-shadow:0 2px 18px #0003;transition:background 0.15s,color 0.15s;}
+    .new-conversation-btn:hover{background:#444;color:#fff;}
+    .chat-section{flex:1;display:flex;flex-direction:column;min-height:100vh;position:relative;}
+    .chat-header{padding:20px 24px;display:flex;align-items:center;justify-content:space-between;background:#151515;border-bottom:2px solid #232323;position:sticky;top:0;z-index:2;font-size:22px;font-weight:700;letter-spacing:2px;color:#fff;}
+    .chat-header .actions { display: flex; gap: 13px;}
+    .button-action{background:#313131;color:#fff;border:none;border-radius:8px;font-size:15px;padding:9px 20px;font-family:inherit;cursor:pointer;box-shadow:0 2px 8px #4445;font-weight:700;transition:background 0.2s,color 0.2s;}
+    .button-action:hover{background:#444;color:#fffd;}
+    .chat-area{flex:1;overflow-y:auto;padding:24px 0 24px 0;display:flex;flex-direction:column;background:transparent;position:relative;min-height:0;}
+    .messages{flex:1;padding:0 34px 0 34px;display:flex;flex-direction:column;gap:24px;}
+    .message{display:flex;align-items:flex-end;padding:0;position:relative;}
+    .message.user{justify-content:flex-end;}
+    .bubble{background:#222;padding:20px 22px;border-radius:12px;font-size:17px;color:#fff;font-family:inherit;max-width:640px;min-width:71px;word-break:break-word;border:2px solid #232323;box-shadow:0 3px 16px #10101022,0 1px 8px #000a;transition:background 0.18s;position:relative;}
+    .message.user .bubble{background:#303030;border:2px solid #565656;color:#fff;font-weight:700;box-shadow:0 6px 28px #444c;text-shadow:0 2px 4px #0003;}
+    .bubble .markdown pre, .bubble .markdown code{font-family:inherit;font-size:15px;background:#191919;border-radius:7px;padding:8px 9px;color:#fff;margin:8px 0;}
+    .bubble .markdown code{display:inline-block;}
+    .bubble .bubble-actions{display:flex;gap:8px;position:absolute;top:14px;right:12px;z-index:2;}
+    .bubble-action-btn{background:#444;color:#fff;border:none;border-radius:50%;width:32px;height:32px;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background 0.18s;box-shadow:0 1px 8px #19191955;}
+    .bubble-action-btn:hover, .bubble-action-btn:focus{background:#787878;color:#fff;outline:2px solid #666;}
+    .bubble.ai-responding{display:flex;align-items:center;min-width:120px;background:#232323;border-radius:10px;font-size:17px;color:#fff;font-family:inherit;margin-bottom:12px;box-shadow:0 1px 8px #4443;}
+    .bubble.ai-responding .typing-dots{display:flex;align-items:center;gap:6px;height:32px;justify-content:center;}
+    .typing-dots span{display:block;width:14px;height:14px;margin:0 2px;border-radius:50%;background:#444;opacity:0.8;animation:typingDotBounce 1s infinite;}
+    .typing-dots span:nth-child(2){animation-delay:.2s;} .typing-dots span:nth-child(3){animation-delay:.4s;}
+    @keyframes typingDotBounce { 0%,80%,100%{transform:translateY(0);}40%{transform:translateY(-9px);} }
+    .input-section{display:flex;flex-direction:column;gap:9px;padding:18px 34px;background:#232323;border-top:2px solid #333;box-shadow:0 -2px 12px #10101033;position:sticky;bottom:0;z-index:2;}
+    .input-row{display:flex;align-items:center;gap:16px;min-height:54px;}
+    .input-container{flex:1;display:flex;flex-direction:column;margin-right:0;min-width:0;}
+    textarea{width:100%;min-height:48px;max-height:180px;background:#202024;border:2px solid #444;color:#fff;padding:16px 17px;border-radius:10px;font-family:inherit;font-size:17px;resize:vertical;outline:none;box-shadow:0 1px 8px #10101011;margin-right:0;caret-color:#fff;transition:border-color 0.2s,background 0.2s;}
+    textarea:focus{border-color:#fff;background:#252525;}
+    .send-btn{background:#444;color:#fff;border:none;padding:16px 24px;border-radius:10px;cursor:pointer;font-weight:900;font-size:20px;font-family:inherit;box-shadow:0 3px 18px #444c;min-width:60px;margin:0;align-self:stretch;transition:background 0.20s;}
+    .send-btn:hover:not(:disabled){background:#fff;color:#232323;}
+    .send-btn:disabled{opacity:0.5;cursor:not-allowed;}
+    .char-count{font-size:15px;color:#fff;text-align:right;}
+    .settings-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:1000;justify-content:center;align-items:center;}
+    .settings-content{background:#232323;padding:32px;border-radius:16px;width:90%;max-width:500px;border:1px solid #444;box-shadow:0 2px 18px #111a;}
+    .settings-content h2{margin-bottom:20px;color:#fff;font-size:21px;}
+    .setting-group{margin-bottom:20px;}
+    .setting-group label{display:block;margin-bottom:8px;font-weight:900;font-size:17px;}
+    .setting-group select, .setting-group input{width:100%;padding:12px;background:#2b2b2b;border:1px solid #444;color:#fff;border-radius:8px;font-size:15px;}
+    .settings-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:24px;}
+    .code-storage-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.75);z-index:1010;justify-content:center;align-items:center;}
+    .code-storage-content{background:#232323;padding:34px;border-radius:17px;width:90%;max-width:650px;border:1px solid #444;color:#fff;box-shadow:0 2px 30px #0009;}
+    .code-storage-content h2{font-size:21px;margin-bottom:15px;font-weight:700;color:#fff;}
+    .code-snippet-list{max-height:320px;overflow-y:auto;margin-bottom:18px;display:flex;flex-direction:column;gap:15px;}
+    .code-snippet-item{background:#191919;border-radius:8px;border:1px solid #444;padding:17px;white-space:pre-wrap;font-size:15px;font-family:'JetBrains Mono',monospace;color:#fff;position:relative;box-shadow:0 1px 12px #0004;}
+    .code-snippet-actions{display:flex;gap:11px;margin-top:8px;}
+    .code-snippet-actions button{background:#313131;color:#fff;border:none;border-radius:8px;font-size:15px;padding:7px 17px;font-family:inherit;cursor:pointer;transition:background 0.18s;font-weight:700;}
+    .code-snippet-actions button:hover{background:#444;color:#fff;}
+    .notification{position:fixed;top:18px;right:18px;background:#fff;color:#232323;padding:13px 20px;border-radius:8px;z-index:1001;display:none;font-weight:900;font-size:17px;}
+    .notification.error{background:#ef4444;color:#fff;}
+    /* Terminal */
+    #terminalScreen{
+      display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:100vh;background:#0e1221;
+    }
+    .terminal-menu { position:absolute; top:20px; left:22px; z-index:1002;}
+    #terminalHeader{font-size:2em;font-weight:bold;color:#50ff99;margin-bottom:30px;}
+    .terminal-window{width:760px;max-width:97vw;height:460px;max-height:65vh;background:#191a1b;border-radius:14px;box-shadow:0 8px 32px #101a3a77,0 2px 8px #000a;padding:22px 20px;display:flex;flex-direction:column;}
+    .terminal-scrollback{
+      flex:1;overflow-y:auto;background:#191a1b;color:#50ff99;font-family:'JetBrains Mono',monospace;
+      font-size:17px;padding:8px;border-radius:8px;margin-bottom:13px;white-space:pre-wrap;}
+    .terminal-cmd-row{display:flex;align-items:center;}
+    .terminal-prompt{font-weight:bold;color:#47c67b;font-size:17px;margin-right:10px;}
+    .terminal-input{background:#101824;color:#c5ffe6;font-family:inherit;font-size:17px;border:none;padding:10px 11px;border-radius:9px;width:540px;flex:1;outline:none;}
+    .terminal-send-btn{background:#313131;color:#fff;border:none;border-radius:8px;font-size:18px;padding:10px 18px;font-family:inherit;cursor:pointer;font-weight:700;margin-left:12px;}
+    .terminal-send-btn:hover{background:#53f5a8;color:#121c17;}
+    /* Responsive */
+    @media (max-width:900px){
+      .main-wrapper,.terminal-window{width:100vw;max-width:100vw;}
+      .terminal-window{min-height:240px;}
+      .terminal-input{width:70vw;}
+    }
+  </style>
+</head>
+<body>
+  <!-- Password Overlay -->
+  <div id="passwordScreen" class="">
+    <h1>ExploitVector</h1>
+    <input id="passwordInput" type="password" placeholder="Enter Password..." autocomplete="off">
+    <div class="password-error hidden" id="passwordError">Incorrect password. Try again.</div>
+    <button class="password-submit-btn" id="passwordSubmitBtn">Login</button>
+  </div>
+  <!-- Main Menu -->
+  <div id="mainMenu" class="hidden center-col">
+    <button class="menu-btn" id="mainMenuNavBtn"><i class="fas fa-bars"></i></button>
+    <h2>Main Menu</h2>
+    <button class="mainMenuBtn" id="menuChatBtn"><i class="fas fa-comments"></i> Chat</button>
+    <button class="mainMenuBtn" id="menuTerminalBtn"><i class="fas fa-terminal"></i> Terminal</button>
+  </div>
+  <!-- Chat SPA -->
+  <div id="chatScreen" class="hidden app-screen">
+    <button class="menu-btn" id="chatMenuNavBtn"><i class="fas fa-bars"></i></button>
+    <!-- Existing chat UI goes here, all features as before -->
+    <div class="main-wrapper">
+      <div class="sidebar" id="sidebar">
+        <h2>ExploitVector</h2>
+        <div class="sidebar-actions">
+          <button id="codeStorageBtn"><i class="fas fa-code"></i> Code Storage</button>
+          <button class="new-conversation-btn" id="newConversationBtn"><i class="fas fa-plus"></i> New Chat</button>
+        </div>
+        <div class="conversations-list" id="conversationsList"></div>
+      </div>
+      <div class="chat-section">
+        <div class="chat-header">
+          ExploitVector Chat
+          <div class="actions">
+            <button class="button-action" id="settingsBtn"><i class="fas fa-cog"></i> Settings</button>
+            <button class="button-action" id="clearBtn"><i class="fas fa-comment-slash"></i> Clear Chat</button>
+            <button class="button-action" id="exportBtn"><i class="fas fa-download"></i> Export</button>
+          </div>
+        </div>
+        <div class="chat-area" id="chatArea">
+          <div class="messages" id="messages"></div>
+          <div id="respondingBubble" style="display:none;">
+            <div class="message ai">
+              <div class="bubble ai-responding">
+                <div class="typing-dots">
+                  <span></span><span></span><span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="input-section">
+          <div class="input-row">
+            <div class="input-container">
+              <textarea
+                id="prompt"
+                placeholder="Type your message to ExploitVector..."
+                maxlength="2000"
+                rows="1"
+              ></textarea>
+            </div>
+            <button class="send-btn" id="sendBtn">
+              <i class="fas fa-paper-plane"></i>
+            </button>
+          </div>
+          <div class="char-count">
+            <span id="charCount">0</span>/2000
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="settings-modal" id="settingsModal">
+      <div class="settings-content">
+        <h2>Settings</h2>
+        <div class="setting-group">
+          <label for="fontSize">Font Size:</label>
+          <select id="fontSize">
+            <option value="14">Small</option>
+            <option value="15" selected>Medium</option>
+            <option value="16">Large</option>
+            <option value="18">Extra Large</option>
+          </select>
+        </div>
+        <div class="setting-group">
+          <label for="autoScroll">Auto-scroll to bottom:</label>
+          <select id="autoScroll">
+            <option value="true" selected>Enabled</option>
+            <option value="false">Disabled</option>
+          </select>
+        </div>
+        <div class="setting-group">
+          <label for="markdownRender">Render Markdown:</label>
+          <select id="markdownRender">
+            <option value="true" selected>Enabled</option>
+            <option value="false">Disabled</option>
+          </select>
+        </div>
+        <div class="setting-group">
+          <label for="maxRetries">Max Retries:</label>
+          <input type="number" id="maxRetries" value="3" min="0" max="10">
+        </div>
+        <div class="settings-actions">
+          <button class="button-action" id="settingsCancelBtn">Cancel</button>
+          <button class="button-action" id="settingsSaveBtn" style="background: #444; color: #fff;">Save</button>
+        </div>
+      </div>
+    </div>
+    <div class="code-storage-modal" id="codeStorageModal">
+      <div class="code-storage-content">
+        <h2>Code Storage</h2>
+        <div class="code-snippet-list" id="codeSnippetList"></div>
+        <button class="button-action" onclick="closeCodeStorage()">Close</button>
+      </div>
+    </div>
+    <div class="notification" id="notification"></div>
+  </div>
+  <!-- Terminal SPA -->
+  <div id="terminalScreen" class="hidden">
+    <button class="menu-btn terminal-menu" id="terminalMenuNavBtn"><i class="fas fa-bars"></i></button>
+    <div id="terminalHeader">ExploitVector Terminal</div>
+    <div class="terminal-window">
+      <div class="terminal-scrollback" id="terminalScrollback"></div>
+      <div class="terminal-cmd-row">
+        <span class="terminal-prompt">PS C:\></span>
+        <input type="text" class="terminal-input" id="terminalInput" autocomplete="off" placeholder="Enter PowerShell command...">
+        <button class="terminal-send-btn" id="terminalSendBtn"><i class="fas fa-arrow-right"></i></button>
+      </div>
+    </div>
+  </div>
+  <script>
+    // SPA Navigation
+    let currentScreen = "password";
+    function showScreen(name) {
+      document.getElementById("passwordScreen").classList.add("hidden");
+      document.getElementById("mainMenu").classList.add("hidden");
+      document.getElementById("chatScreen").classList.add("hidden");
+      document.getElementById("terminalScreen").classList.add("hidden");
+      if (name === "password") document.getElementById("passwordScreen").classList.remove("hidden");
+      else if (name === "menu") document.getElementById("mainMenu").classList.remove("hidden");
+      else if (name === "chat") document.getElementById("chatScreen").classList.remove("hidden");
+      else if (name === "terminal") document.getElementById("terminalScreen").classList.remove("hidden");
+      currentScreen = name;
+    }
+    // SPA Menu button events
+    document.getElementById("mainMenuNavBtn").onclick = () => showScreen("menu");
+    document.getElementById("chatMenuNavBtn").onclick = () => showScreen("menu");
+    document.getElementById("terminalMenuNavBtn").onclick = () => showScreen("menu");
+    document.getElementById("menuChatBtn").onclick = () => showScreen("chat");
+    document.getElementById("menuTerminalBtn").onclick = () => showScreen("terminal");
+
+    // Password logic
+    document.getElementById("passwordSubmitBtn").onclick = checkPassword;
+    document.getElementById("passwordInput").addEventListener("keydown",function(e){if(e.key==="Enter"){checkPassword();}});
+    function checkPassword(){
+      let val = document.getElementById("passwordInput").value;
+      let error = document.getElementById("passwordError");
+      if(val === "andrewisachudlite") {
+        error.classList.add("hidden");
+        showScreen("menu");
+        setTimeout(()=>document.getElementById("mainMenuNavBtn").focus(),300);
+      } else {
+        error.classList.remove("hidden");
+        document.getElementById("passwordInput").focus();
+      }
+    }
+    // --- Chat logic (identical from previous working SPA) ---
+    let currentConversationId = null;
+    let conversations = JSON.parse(localStorage.getItem('conversations') || '[]');
+    let settings = JSON.parse(localStorage.getItem('settings') || '{}');
+    let codeStorage = JSON.parse(localStorage.getItem('codeStorage') || '[]');
+    let isStreaming = false;
+    const CONFIG = { maxChars: 2000, maxRetries: 3, apiEndpoint: '/api/chat' };
+    document.getElementById('newConversationBtn').onclick = newConversation;
+    document.getElementById('settingsBtn').onclick = openSettings;
+    document.getElementById('settingsCancelBtn').onclick = closeSettings;
+    document.getElementById('settingsSaveBtn').onclick = saveSettings;
+    document.getElementById('clearBtn').onclick = clearChat;
+    document.getElementById('exportBtn').onclick = exportChat;
+    document.getElementById('sendBtn').onclick = sendMessage;
+    document.getElementById('codeStorageBtn').onclick = openCodeStorage;
+
+    document.addEventListener('keydown', function(e) {
+      if(currentScreen==="chat"){
+        if (e.target.id === 'prompt') if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+        else if (e.ctrlKey || e.metaKey) {
+          switch(e.key) { case 'n': e.preventDefault(); newConversation(); break; case 'l': e.preventDefault(); clearChat(); break; case 's': e.preventDefault(); exportChat(); break; }
+        }
+      }
+    });
+    document.addEventListener('DOMContentLoaded', function() { loadSettings(); newConversation(); loadConversations(); setupInput(); autoResizeTextarea(); });
+    function setupInput() {
+      const textarea = document.getElementById('prompt');
+      textarea.addEventListener('input', function() { updateCharCount(); autoResizeTextarea(); });
+    }
+    function updateCharCount() {
+      const prompt = document.getElementById('prompt').value;
+      document.getElementById('charCount').textContent = prompt.length;
+    }
+    function autoResizeTextarea() {
+      const textarea = document.getElementById('prompt');
+      textarea.style.height = 'auto';
+      textarea.offsetHeight;
+      textarea.style.height = textarea.scrollHeight + 'px';
+    }
+    function newConversation(initialPrompt = "") {
+      const conversation = { id: Date.now().toString(), title: 'New Conversation', messages: [], created: new Date().toISOString() };
+      conversations.unshift(conversation);
+      currentConversationId = conversation.id; saveConversations(); loadConversations(); loadConversation(conversation.id);
+      if (initialPrompt) {
+        document.getElementById('prompt').value = initialPrompt;
+        updateCharCount();
+        autoResizeTextarea();
+      }
+    }
+    function loadConversations() {
+      const list = document.getElementById('conversationsList');
+      list.innerHTML = '';
+      conversations.forEach(conv => {
+        const item = document.createElement('div');
+        item.className = 'conversation-item' + (conv.id === currentConversationId ? ' active' : '');
+        item.onclick = () => loadConversation(conv.id);
+        item.innerHTML = `<div class="title">${conv.title || 'Untitled'}</div>`;
+        list.appendChild(item);
+      });
+    }
+    function loadConversation(id) {
+      const conversation = conversations.find(c => c.id === id);
+      if (!conversation) return;
+      document.getElementById('messages').innerHTML = '';
+      currentConversationId = id;
+      conversation.messages.forEach((msg,i) => { addMessageToUI(msg.content, msg.role, msg.timestamp, false, i); });
+      loadConversations();
+      document.getElementById('chatArea').scrollTop = document.getElementById('chatArea').scrollHeight;
+    }
+    function saveConversations() { localStorage.setItem('conversations', JSON.stringify(conversations)); }
+    function saveCodeStorage() { localStorage.setItem('codeStorage', JSON.stringify(codeStorage)); }
+    function updateConversationTitle(title) {
+      const conversation = conversations.find(c => c.id === currentConversationId);
+      if (conversation) { conversation.title = title; saveConversations(); loadConversations(); }
+    }
+    function addMessageToUI(content, role, timestamp, save = true, msgIndex = -1) {
+      const messagesDiv = document.getElementById('messages');
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message ${role}`;
+      let bubbleInner = marked.parse(content);
+      const bubbleActions = [];
+      if (role === 'ai') {
+        bubbleActions.push(`<button class="bubble-action-btn" title="Save to Code Storage" onclick="window.saveCodeFromBubble(this,${msgIndex})"><i class="fas fa-code"></i></button>`);
+        bubbleActions.push(`<button class="bubble-action-btn" title="Copy" onclick="window.copyBubbleFromBubble(this,${msgIndex})"><i class="fas fa-copy"></i></button>`);
+        bubbleActions.push(`<button class="bubble-action-btn" title="Rethink" onclick="window.rethinkBubbleFromBubble(this,${msgIndex})"><i class="fas fa-sync-alt"></i></button>`);
+      }
+      messageDiv.innerHTML = `<div class="bubble markdown">${role === 'ai' ? `<div class="bubble-actions">${bubbleActions.join('')}</div>` : ""}${bubbleInner}</div>`;
+      messagesDiv.appendChild(messageDiv);
+      if (save && currentConversationId) {
+        const conversation = conversations.find(c => c.id === currentConversationId);
+        if (conversation) {
+          conversation.messages.push({ content: content, role: role, timestamp: timestamp || new Date().toISOString() });
+          saveConversations();
+          if (conversation.messages.length === 1 && conversation.title === 'New Conversation') {
+            const title = content.length > 30 ? content.substring(0, 30) + '...' : content; updateConversationTitle(title);
+          }
+        }
+      }
+      document.getElementById('chatArea').scrollTop = document.getElementById('chatArea').scrollHeight;
+    }
+    window.saveCodeFromBubble = function(button, msgIdx) {
+      let bubble = button.closest('.bubble');
+      let codeBlock = bubble.querySelector('pre code');
+      let code = codeBlock ? codeBlock.innerText : bubble.innerText;
+      if (code && !codeStorage.includes(code)) {
+        codeStorage.push(code);
+        saveCodeStorage();
+        showNotification('Saved to Code Storage!');
+      } else {
+        showNotification('Code already in Storage!', true);
+      }
+    }
+    window.copyBubbleFromBubble = function(button, msgIdx) {
+      let bubble = button.closest('.bubble');
+      let codeBlock = bubble.querySelector('pre code');
+      let text = codeBlock ? codeBlock.innerText : bubble.innerText;
+      navigator.clipboard.writeText(text);
+      showNotification('Copied to clipboard!');
+    }
+    window.rethinkBubbleFromBubble = function(button, msgIdx) {
+      const conversation = conversations.find(c => c.id === currentConversationId);
+      let aiMsg = conversation && conversation.messages[msgIdx] ? conversation.messages[msgIdx].content : '';
+      if (!aiMsg) return showNotification('Nothing to rethink!', true);
+      addMessageToUI('_Thinking deeper..._', 'ai', new Date().toISOString(), false);
+      document.getElementById('sendBtn').disabled = true;
+      showRespondingBubble();
+      fetch(CONFIG.apiEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: 'Can you rethink your answer, slower and deeper: '+aiMsg })
+      }).then(resp => resp.json()).then(data => {
+        hideRespondingBubble();
+        document.getElementById('sendBtn').disabled = false;
+        if (data.reply) addMessageToUI(data.reply, 'ai', new Date().toISOString(), true);
+        else showNotification('Could not rethink!', true);
+      }).catch(() => {
+        hideRespondingBubble();
+        document.getElementById('sendBtn').disabled = false;
+        showNotification('Error on rethink!', true);
+      });
+    }
+    function openCodeStorage() {
+      const modal = document.getElementById('codeStorageModal');
+      const list = document.getElementById('codeSnippetList');
+      list.innerHTML = '';
+      if (codeStorage.length === 0) {
+        list.innerHTML = '<div style="font-size:16px;color:#aaa;">No code saved yet.</div>';
+      } else {
+        codeStorage.forEach((code, idx) => {
+          const item = document.createElement('div');
+          item.className = 'code-snippet-item';
+          item.innerText = code;
+          const actionsDiv = document.createElement('div');
+          actionsDiv.className = 'code-snippet-actions';
+          let copyBtn = document.createElement('button');
+          copyBtn.innerText = 'Copy';
+          copyBtn.onclick = () => {
+            navigator.clipboard.writeText(code);
+            showNotification('Code copied!');
+          };
+          let openBtn = document.createElement('button');
+          openBtn.innerText = 'Modify in New Chat';
+          openBtn.onclick = () => {
+            closeCodeStorage();
+            newConversation(code);
+            showNotification('Code loaded to new chat!');
+          };
+          let deleteBtn = document.createElement('button');
+          deleteBtn.innerText = 'Delete';
+          deleteBtn.onclick = () => {
+            codeStorage.splice(idx, 1);
+            saveCodeStorage();
+            openCodeStorage();
+            showNotification('Code deleted!');
+          };
+          actionsDiv.appendChild(copyBtn);
+          actionsDiv.appendChild(openBtn);
+          actionsDiv.appendChild(deleteBtn);
+          item.appendChild(actionsDiv);
+          list.appendChild(item);
+        });
+      }
+      modal.style.display = 'flex';
+    }
+    function closeCodeStorage() {
+      document.getElementById('codeStorageModal').style.display = 'none';
+    }
+    function showRespondingBubble() {
+      document.getElementById('respondingBubble').style.display = 'block';
+      document.getElementById('chatArea').scrollTop = document.getElementById('chatArea').scrollHeight;
+    }
+    function hideRespondingBubble() {
+      document.getElementById('respondingBubble').style.display = 'none';
+    }
+    function sendMessage() {
+      const promptInput = document.getElementById('prompt');
+      const prompt = promptInput.value.trim();
+      if (!prompt || isStreaming) return;
+      addMessageToUI(prompt, 'user');
+      promptInput.value = '';
+      updateCharCount();
+      autoResizeTextarea();
+      isStreaming = true;
+      showRespondingBubble();
+      document.getElementById('sendBtn').disabled = true;
+      chatWithAI(prompt);
+    }
+    async function chatWithAI(prompt) {
+      let retries = 0;
+      const maxRetries = settings.maxRetries || CONFIG.maxRetries;
+      while (retries <= maxRetries) {
+        try {
+          const response = await fetch(CONFIG.apiEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: prompt }) });
+          const data = await response.json();
+          hideRespondingBubble();
+          document.getElementById('sendBtn').disabled = false;
+          if (data.reply) { addMessageToUI(data.reply, 'ai'); break; }
+          else if (data.error) throw new Error(data.error);
+          else throw new Error('Invalid response from server');
+        } catch (error) {
+          retries++;
+          if (retries > maxRetries) {
+            hideRespondingBubble();
+            document.getElementById('sendBtn').disabled = false;
+            addMessageToUI(`Error: ${error.message}`, 'error');
+            break;
+          }
+          await new Promise(resolve => setTimeout(resolve, 1000 * retries));
+        }
+      }
+      isStreaming = false;
+    }
+    function openSettings() { document.getElementById('settingsModal').style.display = 'flex'; }
+    function closeSettings() { document.getElementById('settingsModal').style.display = 'none'; }
+    function loadSettings() {
+      if (settings.fontSize) document.body.style.fontSize = settings.fontSize + 'px';
+      document.getElementById('fontSize').value = settings.fontSize || '15';
+      document.getElementById('autoScroll').value = settings.autoScroll !== false ? 'true' : 'false';
+      document.getElementById('markdownRender').value = settings.markdownRender !== false ? 'true' : 'false';
+      document.getElementById('maxRetries').value = settings.maxRetries || CONFIG.maxRetries;
+    }
+    function saveSettings() {
+      settings.fontSize = document.getElementById('fontSize').value;
+      settings.autoScroll = document.getElementById('autoScroll').value === 'true';
+      settings.markdownRender = document.getElementById('markdownRender').value === 'true';
+      settings.maxRetries = parseInt(document.getElementById('maxRetries').value);
+      localStorage.setItem('settings', JSON.stringify(settings));
+      loadSettings();
+      closeSettings();
+      showNotification('Settings saved!');
+    }
+    function showNotification(message, isError = false) {
+      const notification = document.getElementById('notification');
+      notification.textContent = message;
+      notification.className = 'notification' + (isError ? ' error' : '');
+      notification.style.display = 'block';
+      setTimeout(() => { notification.style.display = 'none'; }, 3000);
+    }
+    function clearChat() {
+      if (confirm('Clear all messages in this conversation?')) {
+        const conversation = conversations.find(c => c.id === currentConversationId);
+        if (conversation) {
+          conversation.messages = [];
+          saveConversations();
+          loadConversation(currentConversationId);
+        }
+      }
+    }
+    function exportChat() {
+      const conversation = conversations.find(c => c.id === currentConversationId);
+      if (!conversation) return;
+      const format = prompt('Export as JSON or TXT?', 'JSON');
+      let content, filename, mimeType;
+      if (format && format.toUpperCase() === 'TXT') {
+        content = conversation.messages.map(msg => `[${new Date(msg.timestamp).toLocaleString()}] ${msg.role.toUpperCase()}: ${msg.content}`).join('\n\n');
+        filename = `${conversation.title}.txt`;
+        mimeType = 'text/plain';
+      } else {
+        content = JSON.stringify(conversation, null, 2);
+        filename = `${conversation.title}.json`;
+        mimeType = 'application/json';
+      }
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showNotification('Chat exported!');
+    }
+
+    // --- Terminal logic ---
+    let terminalScrollback = [];
+    function renderTerminalScrollback() {
+      const scrollbackDiv = document.getElementById('terminalScrollback');
+      scrollbackDiv.innerHTML = '';
+      terminalScrollback.forEach(line => {
+        let div = document.createElement('div');
+        div.innerHTML = line;
+        scrollbackDiv.appendChild(div);
+      });
+      scrollbackDiv.scrollTop = scrollbackDiv.scrollHeight;
+    }
+    document.getElementById('terminalSendBtn').onclick = sendTerminal;
+    document.getElementById('terminalInput').addEventListener('keydown',function(e){
+      if(e.key==='Enter'){sendTerminal();}
+    });
+    function sendTerminal() {
+      const input = document.getElementById('terminalInput');
+      let cmd = input.value.trim();
+      if (!cmd) return;
+      terminalScrollback.push(`<span class="terminal-prompt">PS C:\\></span> <span style="color:#fff;">${escapeHtml(cmd)}</span>`);
+      renderTerminalScrollback();
+      input.value = '';
+      // Send to AI as a prompt
+      fetch(CONFIG.apiEndpoint, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({prompt:`PowerShell user entered: ${cmd} (Respond only as terminal output)`})
+      }).then(resp=>resp.json()).then(data=>{
+        let ans = data.reply ? data.reply : '[Error: No Output]';
+        // Format AI output as terminal (green/cyan)
+        terminalScrollback.push(`<div style="color:#53ffc1;">${escapeHtml(ans).replace(/\n/g,'<br>')}</div>`);
+        renderTerminalScrollback();
+      }).catch(()=>{
+        terminalScrollback.push(`<div style="color:#ff8888;">[Error connecting to AI]</div>`);
+        renderTerminalScrollback();
+      });
+    }
+    function escapeHtml(str){
+      return String(str).replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];});
+    }
+  </script>
+</body>
+</html>
